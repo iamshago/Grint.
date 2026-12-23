@@ -224,18 +224,18 @@ export default function WinterChallengeView({ challenge, progress, me, friendIds
         />
       </div>
 
-      {moi && (
+      {progress.bonus && !notStarted && ((moi && !progress.isExpired) || progress.bonus.some((b) => b.joue_at && b.cible_id)) && (
         <>
-          <h2 className={`mx-[16px] mt-[24px] mb-[12px] ${titre}`}>Missions de la semaine</h2>
-          <WinterMissions missions={missions} className="mx-[16px]" />
+          <h2 className={`mx-[16px] mt-[24px] mb-[12px] ${titre}`}>Bonus</h2>
+          {moi && <BoiteBonus challenge={challenge} progress={progress} moiId={moi.user_id} onChange={onChange} className="mx-[16px]" />}
+          <BonusJournal bonus={progress.bonus} personnes={personnesDe(progress)} moiId={me?.id ?? null} className="mx-[16px] mt-[8px]" />
         </>
       )}
 
-      {progress.bonus && !notStarted && ((moi && !progress.isExpired) || progress.bonus.some((b) => b.joue_at && b.cible_id)) && (
+      {moi && (
         <>
-          <h2 className={`mx-[16px] mt-[28px] mb-[12px] ${titre}`}>Bonus</h2>
-          {moi && <BoiteBonus challenge={challenge} progress={progress} moiId={moi.user_id} onChange={onChange} className="mx-[16px]" />}
-          <BonusJournal bonus={progress.bonus} personnes={personnesDe(progress)} moiId={me?.id ?? null} className="mx-[16px] mt-[8px]" />
+          <h2 className={`mx-[16px] mt-[28px] mb-[12px] ${titre}`}>Missions de la semaine</h2>
+          <WinterMissions missions={missions} className="mx-[16px]" />
         </>
       )}
 

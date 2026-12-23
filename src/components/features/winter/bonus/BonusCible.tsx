@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { cn } from '@/lib/utils'
 import { placeParts } from '@/lib/winter'
-import { Bouton } from './BonusOverlay'
+import { Bouton } from './Bouton'
 import type { Personne } from './personnes'
 
 interface BonusCibleProps {
@@ -29,7 +29,7 @@ export default function BonusCible({ personnes, envoi, onLancer, onPlusTard }: B
               role="radio"
               aria-checked={vise}
               onClick={() => setChoix(p)}
-              className={cn('shrink-0 w-full h-[64px] px-[12px] rounded-[12px] bg-tx-1 flex items-center gap-[12px] text-left', vise && 'shadow-[0_0_0_2px_#ffee8c]')}
+              className={cn('shrink-0 w-full h-[64px] px-[12px] rounded-[12px] bg-tx-1 flex items-center gap-[12px] text-left active:scale-[0.98] transition-transform', vise && 'shadow-[0_0_0_2px_#ffee8c]')}
             >
               <img src={p.avatar} alt="" className="size-[40px] rounded-full object-cover shrink-0 bg-[#2c2c2e]" />
               <b className="flex-1 min-w-0 truncate font-serif font-bold text-[20px]">{p.nom}</b>

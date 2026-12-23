@@ -1,9 +1,9 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import SessionCard from '@/components/features/SessionCard'
 import FlammeSemaine from '@/components/features/seance-validee/FlammeSemaine'
 import WinterSeanceBloc from '@/components/features/seance-validee/WinterSeanceBloc'
-import BoiteBonus from '@/components/features/winter/bonus/BoiteBonus'
+import BoiteBonus, { type BoiteBonusHandle } from '@/components/features/winter/bonus/BoiteBonus'
 import Eclats from '@/components/features/seance-validee/Eclats'
 import { ANNEAU_RECORD } from '@/components/features/seance-validee/b1Traces'
 import '@/components/features/seance-validee/seance-validee.css'
@@ -23,6 +23,9 @@ export interface SeanceValideeState {
 
 const bouton = { width: 40, height: 40, flexShrink: 0, background: '#1b1d1f', borderRadius: 24, display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: '0px 0px 40px 0px rgba(31,32,33,0.4)', border: 0, padding: 0, cursor: 'pointer' } as const
 
+/** La boîte bonus s'ouvre une fois le bloc Winter fini de jouer (ms). */
+const OUVERTURE_BOITE = 4800
+
 /**
  * Séance validée (maquette B1-Seance-validee) : la flamme qui s'allume, la semaine qui se coche,
  * la carte de la séance et, si tu es dans Winter, ce que la séance t'a rapporté. Toucher la
@@ -35,6 +38,7 @@ export default function SeanceValidee() {
   const [userId, setUserId] = useState<string | null>(null)
   const [records, setRecords] = useState<number | null>(null)
   const { streakCount, weekDays, loading } = useStreak(userId)
+  const boite = useRef<BoiteBonusHandle>(null)
   const { seance: winter, pret: winterPret } = useWinterSeance(etat?.completedAt ?? null)
 
   useEffect(() => {
@@ -60,7 +64,12 @@ export default function SeanceValidee() {
   const avantSeance = jours.map((c, i) => (i === aujourdhui ? null : c))
   const boost = valide(jours) && !valide(avantSeance)
   // L'Accueil s'ouvre sur la carte streak : la séance qui vient d'entrer dans la semaine s'y coche sous les yeux
-  const terminer = () => navigate('/home', { replace: true, state: { depuisSeance: true } })
+  const accueil = () => navigate('/home', { replace: true, state: { depuisSeance: true } })
+
+  // Une boîte bonus attend encore : elle s'ouvre d'abord, l'Accueil vient après
+  const terminer = () => {
+    if (!boite.current?.ouvrir(accueil)) accueil()
+  }
 
   return (
     <div
@@ -69,7 +78,7 @@ export default function SeanceValidee() {
     >
       {/* Entête du lecteur (G-LecteurEntete) */}
       <div className="sticky top-0 z-10" style={{ background: '#0c0c0c', padding: '8px 16px 16px', paddingTop: 'calc(env(safe-area-inset-top, 0px) + 8px)', display: 'flex', alignItems: 'center' }}>
-        <button type="button" aria-label="Fermer" onClick={terminer} style={bouton}>
+        <button type="button" aria-label="Fermer" onClick={accueil} style={bouton}>
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#f1f4fb" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ display: 'block' }}><path d="M18 6 6 18" /><path d="m6 6 12 12" /></svg>
         </button>
         <h1 style={{ flex: '1 1 0%', margin: 0, textAlign: 'center', fontFamily: "'PT Serif', Georgia, serif", fontWeight: 700, fontSize: 20, lineHeight: '28px', letterSpacing: '-0.6px', color: '#f1f4fb' }}>Séance validée</h1>
@@ -112,7 +121,7 @@ export default function SeanceValidee() {
           <div style={{ margin: '16px 16px 0' }}>
             <WinterSeanceBloc s={winter} />
             <div className="sv-entre" style={{ animationDelay: '2.15s', marginTop: 12 }}>
-              <BoiteBonus {...winter.boite} sombre />
+              <BoiteBonus ref={boite} {...winter.boite} auto={OUVERTURE_BOITE} />
             </div>
           </div>
         )}

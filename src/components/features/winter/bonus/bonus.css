@@ -1,68 +1,180 @@
-/* Boîtes bonus Winter : la carte qui appelle, la roulette, l'objet qui sort, le coup qui touche. */
+/* Boîte bonus Winter. Dans l'ordre : le décor, la boîte, le câble et ses boules givrées, l'objet, le coup, la carte.
+   Le câble lui-même est animé image par image (useCable.ts). */
 
-.bonus-appel { box-shadow: 0 0 0 2px #ffee8c, 0 0 20px rgba(255, 238, 140, 0.55); }
-.bonus-remue { transform-origin: 50% 90%; animation: bonus-remue 2.8s ease-in-out 0.8s infinite; }
+.bonus-fond { background: #0b0f2b; animation: bonus-fond 0.35s ease-out both; --sortie: cubic-bezier(0.23, 1, 0.32, 1); --ressort: cubic-bezier(0.34, 1.56, 0.64, 1); }
+@keyframes bonus-fond { from { opacity: 0; } }
+.bonus-decor {
+  position: absolute; left: 50%; bottom: 0; width: max(100%, 62vh); height: 62vh; transform: translateX(-50%);
+  background-size: cover; background-position: 58% 100%; opacity: 0.55;
+  /* le second masque efface la lune de l'image, qui serait coupée par le bord */
+  -webkit-mask: linear-gradient(transparent, #000 45%), radial-gradient(circle at 17% 15%, transparent 9%, #000 17%); -webkit-mask-composite: source-in;
+  mask: linear-gradient(transparent, #000 45%), radial-gradient(circle at 17% 15%, transparent 9%, #000 17%); mask-composite: intersect;
+}
+.bonus-fond::before { content: ''; position: absolute; inset: 0; z-index: 0; background: radial-gradient(120% 70% at 50% 42%, rgba(60, 84, 190, 0.35), transparent 70%); }
+.bonus-fond::after { content: ''; position: absolute; inset: auto 0 0; height: 38%; pointer-events: none; background: linear-gradient(transparent, rgba(11, 15, 43, 0.92)); z-index: 0; }
+.bonus-fond > .relative { z-index: 1; }
+
+/* --- La boîte --- */
+.colis-pastille { width: 40px; height: 40px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: #ffee8c; box-shadow: 0 0 24px rgba(255, 238, 140, 0.5); animation: colis-pastille 0.45s var(--ressort) both; }
+@keyframes colis-pastille { from { opacity: 0; transform: scale(0.5); } }
+.colis-texte { animation: bonus-monte 0.5s var(--sortie) 1.3s both; }
+.colis-boutons { animation: bonus-monte 0.4s var(--sortie) 1.6s both; }
+.colis-titre-part { opacity: 0; transform: translateY(-12px); transition: opacity 0.2s ease-out, transform 0.2s ease-out; }
+.colis { -webkit-tap-highlight-color: transparent; transition: transform 0.15s ease-out; outline-offset: 8px; border-radius: 32px; }
+.colis:active { transform: scale(0.95); }
+.colis-chute { transform-origin: 50% 94%; animation: colis-chute 0.95s 0.8s both; }
+@keyframes colis-chute {
+  0% { transform: translateY(-70vh) rotate(-14deg); animation-timing-function: cubic-bezier(0.5, 0, 0.85, 0.5); }
+  48% { transform: translateY(0) scale(1.18, 0.78); animation-timing-function: cubic-bezier(0.2, 0.8, 0.4, 1); }
+  68% { transform: translateY(-26px) scale(0.95, 1.07) rotate(3deg); animation-timing-function: cubic-bezier(0.5, 0, 0.8, 0.6); }
+  84% { transform: translateY(0) scale(1.05, 0.94); animation-timing-function: ease-out; }
+  100% { transform: none; }
+}
+.colis-vie { transform-origin: 50% 94%; }
+.colis-posee .colis-vie { animation: bonus-remue 2.6s ease-in-out 2.2s infinite; }
+.colis-secoue .colis-vie { animation: colis-secoue 0.62s linear both; }
+@keyframes colis-secoue {
+  0% { transform: none; } 12% { transform: rotate(-4deg); } 26% { transform: rotate(5deg); } 40% { transform: rotate(-7deg) scale(1.02); }
+  54% { transform: rotate(8deg) scale(1.04); } 68% { transform: rotate(-8deg) scale(1.06); } 80% { transform: rotate(5deg) scale(1.08, 1.02); } 100% { transform: scale(1.14, 0.84); }
+}
+.colis-ouverte .colis-vie { animation: colis-part 1.15s both; }
+@keyframes colis-part {
+  0% { transform: scale(1.14, 0.84); animation-timing-function: var(--ressort); }
+  26% { transform: scale(0.96, 1.05); opacity: 1; }
+  66% { transform: none; opacity: 1; animation-timing-function: cubic-bezier(0.5, 0, 0.75, 0); }
+  99% { transform: translateY(80vh) rotate(5deg); opacity: 1; }
+  100% { transform: translateY(80vh); opacity: 0; }
+}
+.colis-lumiere, .colis-dedans { opacity: 0; transition: opacity 0.12s; }
+.colis-secoue .colis-dedans { opacity: 1; }
+.colis-ouverte .colis-dedans { opacity: 1; }
+.colis-ouverte .colis-lumiere { animation: colis-lumiere 1s ease-out both; transform-box: fill-box; transform-origin: 50% 100%; }
+@keyframes colis-lumiere { 0% { opacity: 0; transform: scale(0.7, 0.3); } 18% { opacity: 1; transform: none; } 60% { opacity: 0.75; } 100% { opacity: 0; } }
+.colis-couvercle { transform-box: fill-box; transform-origin: 85% 90%; }
+.colis-ouverte .colis-couvercle { animation: colis-couvercle 0.75s cubic-bezier(0.2, 0.7, 0.4, 1) both; }
+@keyframes colis-couvercle { 0% { transform: none; opacity: 1; } 60% { opacity: 1; } 100% { transform: translate(120px, -170px) rotate(130deg); opacity: 0; } }
+/* la neige soulevée quand la boîte touche le sol (0,8 s + 48 % de 0,95 s) */
+.colis-neige { position: absolute; left: 50%; bottom: 14px; }
+.colis-neige i { position: absolute; width: 16px; height: 16px; margin: -8px; border-radius: 50%; background: #e8eefc; opacity: 0; animation: colis-neige 0.65s var(--sortie) 1.25s; }
+@keyframes colis-neige { 0% { opacity: 0.95; transform: none; } 100% { opacity: 0; transform: translate(var(--x), var(--y)) scale(0.5); } }
+.colis-neige i:nth-child(1) { --x: -130px; --y: -14px; } .colis-neige i:nth-child(2) { --x: -108px; --y: -44px; }
+.colis-neige i:nth-child(3) { --x: -84px; --y: -10px; } .colis-neige i:nth-child(4) { --x: -70px; --y: -58px; }
+.colis-neige i:nth-child(5) { --x: 72px; --y: -54px; } .colis-neige i:nth-child(6) { --x: 88px; --y: -12px; }
+.colis-neige i:nth-child(7) { --x: 112px; --y: -40px; } .colis-neige i:nth-child(8) { --x: 134px; --y: -12px; }
+
+/* --- Le câble --- */
+.loterie-cable { position: absolute; left: 0; top: -2px; width: 800px; height: 4px; border-radius: 2px; background: linear-gradient(#dfe6f8, #6f7ca3); }
+.loterie-halo {
+  position: absolute; left: 50%; top: 40%; width: 460px; height: 460px; margin: -230px; border-radius: 50%; opacity: 0; transform: scale(0.8);
+  background: radial-gradient(circle, rgba(140, 170, 255, 0.5), transparent 68%); transition: opacity 0.6s ease-out, transform 0.8s ease-out, background 0.3s;
+}
+.loterie-halo-la { opacity: 0.8; transform: none; }
+.loterie-halo-fort { background: radial-gradient(circle, rgba(255, 238, 140, 0.6), transparent 68%); opacity: 1; }
+.loterie-rayons {
+  position: absolute; left: 50%; top: 40%; width: 640px; height: 640px; margin: -320px; border-radius: 50%;
+  background: repeating-conic-gradient(rgba(255, 238, 140, 0.22) 0 10deg, transparent 10deg 30deg);
+  -webkit-mask: radial-gradient(circle, #000 25%, transparent 68%); mask: radial-gradient(circle, #000 25%, transparent 68%);
+  animation: loterie-rayons 0.6s ease-out both, bonus-tourne 26s linear infinite;
+}
+@keyframes loterie-rayons { from { opacity: 0; } }
+@keyframes bonus-tourne { to { rotate: 360deg; } }
+
+/* --- La boule de verre givrée (200 px, mise à l'échelle par son parent) --- */
+.boule-givree { position: relative; width: 200px; height: 232px; }
+.boule-verre {
+  position: absolute; left: 4px; top: 36px; width: 192px; height: 192px; border-radius: 50%; overflow: hidden; display: flex; align-items: center; justify-content: center;
+  background: radial-gradient(circle at 36% 26%, #cfdcff, #8ea6e6 42%, #40559f 78%, #243272);
+  box-shadow: inset 0 0 0 3px rgba(255, 255, 255, 0.5), inset 0 -18px 34px rgba(12, 18, 60, 0.45);
+}
+.boule-chaleur { position: absolute; inset: 0; border-radius: 50%; opacity: 0; background: radial-gradient(circle at 50% 46%, #4c62c4, #1b2560 70%, #0f1640); transition: opacity 0.3s ease-out; }
+.boule-ombre { position: relative; filter: brightness(0) blur(6px); opacity: 0.6; }
+.boule-objet { position: absolute; }
+.boule-givre {
+  position: absolute; inset: -4px; border-radius: 50%;
+  background: radial-gradient(circle at 50% 50%, rgba(236, 243, 255, 0.08) 22%, rgba(236, 243, 255, 0.5) 62%, rgba(255, 255, 255, 0.92) 100%), linear-gradient(200deg, transparent 55%, rgba(255, 255, 255, 0.5));
+}
+.boule-reflet { position: absolute; inset: 0; border-radius: 50%; background: radial-gradient(38% 22% at 32% 18%, rgba(255, 255, 255, 0.95), transparent 72%), radial-gradient(18% 10% at 72% 84%, rgba(255, 255, 255, 0.55), transparent 80%); }
+.boule-ouverte .boule-chaleur { opacity: 1; }
+.boule-ouverte .boule-ombre { opacity: 0; }
+.boule-ouverte .boule-givre { opacity: 0; }
+/* dans la loterie, le givre fond sous les yeux ; ailleurs la boule est déjà ouverte */
+.bonus-fond .boule-ouverte .boule-givre { animation: boule-degele 0.5s var(--sortie) both; }
+@keyframes boule-degele { 0% { opacity: 1; transform: none; filter: brightness(1.6); } 100% { opacity: 0; transform: scale(1.35); } }
+.bonus-fond .boule-ouverte .boule-objet { animation: boule-objet 0.6s var(--ressort) both; }
+@keyframes boule-objet { 0% { transform: scale(0.8); opacity: 0.6; } 100% { transform: none; opacity: 1; } }
+.bonus-fond .boule-ouverte { animation: boule-gonfle 0.5s var(--ressort) both; transform-origin: 50% 57%; }
+@keyframes boule-gonfle { 0% { transform: scale(0.86); } 100% { transform: none; } }
+.boule-tremble { transform-origin: 50% 57%; animation: boule-tremble 0.5s linear 1s both; }
+@keyframes boule-tremble {
+  0%, 100% { transform: none; } 15% { transform: translateX(-5px) rotate(-3deg); } 30% { transform: translateX(6px) rotate(3deg); } 45% { transform: translateX(-7px) rotate(-4deg); }
+  60% { transform: translateX(8px) rotate(4deg) scale(1.02); } 75% { transform: translateX(-7px) rotate(-3deg) scale(0.97); } 90% { transform: scale(0.88); }
+}
+.loterie-eclat { position: absolute; left: 0; top: 0; border-radius: 30%; background: #f1f6ff; opacity: 0; animation: loterie-eclat 0.8s cubic-bezier(0.16, 1, 0.3, 1) both; }
+@keyframes loterie-eclat { 0% { opacity: 1; transform: rotate(0) scale(1.3); } 55% { opacity: 1; } 100% { opacity: 0; transform: translate(var(--x), var(--y)) rotate(200deg) scale(0.3); } }
+
+/* Chaque objet a son petit mouvement une fois sorti */
+.bonus-fond .boule-objet .objet-cabine { animation: objet-cabine 2.4s ease-in-out 0.5s infinite alternate; transform-box: view-box; transform-origin: 48px 14px; }
+@keyframes objet-cabine { from { transform: rotate(-5deg); } to { transform: rotate(5deg); } }
+.bonus-fond .boule-objet .objet-vapeur path { animation: objet-vapeur 1.8s ease-in-out infinite; }
+.bonus-fond .boule-objet .objet-vapeur path:nth-child(2) { animation-delay: -0.6s; } .bonus-fond .boule-objet .objet-vapeur path:nth-child(3) { animation-delay: -1.2s; }
+@keyframes objet-vapeur { 0% { opacity: 0; transform: translateY(6px); } 45% { opacity: 1; } 100% { opacity: 0; transform: translateY(-7px); } }
+.bonus-fond .boule-objet .objet-traits path { animation: objet-traits 0.7s ease-out infinite; }
+.bonus-fond .boule-objet .objet-traits path:nth-child(2) { animation-delay: -0.25s; } .bonus-fond .boule-objet .objet-traits path:nth-child(3) { animation-delay: -0.45s; }
+@keyframes objet-traits { 0% { opacity: 0; transform: translateX(10px); } 35% { opacity: 1; } 100% { opacity: 0; transform: translateX(-8px); } }
+.bonus-fond .boule-objet .objet-eboulis { animation: objet-eboulis 0.38s ease-in-out infinite alternate; }
+@keyframes objet-eboulis { from { transform: translateY(-1.5px); } to { transform: translateY(1.5px); } }
+.bonus-fond .boule-objet .objet-feu { animation: objet-feu 1.1s ease-in-out infinite alternate; }
+@keyframes objet-feu { from { opacity: 0.7; } }
+
+.bonus-monte { animation: bonus-monte 0.45s var(--sortie) both; }
+@keyframes bonus-monte { from { opacity: 0; transform: translateY(12px); } }
+.bonus-compte { transform: translateY(-48px); animation: bonus-compte 0.6s var(--ressort) 0.9s backwards; }
+@keyframes bonus-compte { from { transform: none; } }
+
+/* --- Le coup : le projectile arrive d'en bas, s'écrase à 0,5 s, la neige part, puis le texte --- */
+.bonus-projectile { animation: bonus-projectile 0.52s cubic-bezier(0.45, 0, 0.9, 0.6) both; }
+@keyframes bonus-projectile {
+  0% { transform: translate(-130px, 62vh) scale(2.2) rotate(-200deg); opacity: 1; }
+  96% { transform: none; opacity: 1; }
+  100% { transform: scale(1.3); opacity: 0; }
+}
+.bonus-touche { animation: bonus-touche 0.6s ease-out 0.5s both; }
+@keyframes bonus-touche {
+  0% { transform: none; }
+  16% { transform: translate(12px, -18px) rotate(9deg) scale(0.9); }
+  45% { transform: translate(-7px, 5px) rotate(-5deg) scale(1.03); }
+  72% { transform: translate(3px, -2px) rotate(2deg); }
+  100% { transform: none; }
+}
+.bonus-neige { animation: bonus-neige 0.35s var(--ressort) 0.5s both; }
+@keyframes bonus-neige { 0% { opacity: 0; transform: scale(0.7); } 1% { opacity: 1; } 100% { opacity: 1; transform: none; } }
+.bonus-bouclier { animation: bonus-bouclier 0.45s var(--ressort) 0.36s both; }
+@keyframes bonus-bouclier { from { opacity: 0; transform: scale(0.5); } }
+.bonus-eclat { position: absolute; left: 50%; top: 50%; width: 16px; height: 16px; margin: -8px; border-radius: 50%; background: #f1f4fb; opacity: 0; animation: bonus-eclat 0.8s cubic-bezier(0.16, 1, 0.3, 1) 0.5s; }
+@keyframes bonus-eclat { 0% { opacity: 1; transform: none; } 60% { opacity: 1; } 100% { opacity: 0; transform: translate(var(--x), var(--y)); } }
+.bonus-apres { animation: bonus-monte 0.45s var(--sortie) 0.75s both; }
+.bonus-secousse { animation: bonus-secousse 0.7s linear both; }
+@keyframes bonus-secousse { 0%, 100% { transform: none; } 12% { transform: translate(5px, -4px); } 26% { transform: translate(-6px, 5px); } 40% { transform: translate(5px, 6px); } 56% { transform: translate(-5px, -3px); } 74% { transform: translate(3px, 2px); } }
+.bonus-paquet { position: absolute; top: 0; border-radius: 50%; background: radial-gradient(circle at 36% 28%, #fff, #dfe8fc 55%, #a7b8e4); animation: bonus-paquet 0.85s cubic-bezier(0.4, 0.1, 0.8, 0.7) both; }
+@keyframes bonus-paquet { from { transform: translateY(-200px); } to { transform: translateY(115vh); } }
+
+/* --- La carte dans le défi et en fin de séance --- */
+.carte-boite { background: #141a45; }
+.carte-boite-ciel { position: absolute; inset: 0; background: radial-gradient(90% 120% at 50% 0, #33479f, #1a2256 60%, #12183f); }
+.carte-boite-boule { transform-origin: 100px 6px; animation: carte-balance 3.4s ease-in-out infinite alternate; }
+@keyframes carte-balance { from { rotate: -4deg; } to { rotate: 4deg; } }
+.bonus-appel { box-shadow: 0 0 0 2px #ffee8c, 0 0 24px rgba(255, 238, 140, 0.55); }
+.bonus-remue { transform-origin: 50% 90%; animation: bonus-remue 2.6s ease-in-out 0.8s infinite; }
 @keyframes bonus-remue {
   0%, 62%, 100% { transform: none; }
-  68% { transform: rotate(-10deg) scale(1.06); }
-  75% { transform: rotate(9deg) scale(1.08); }
-  82% { transform: rotate(-6deg) scale(1.05); }
+  68% { transform: rotate(-9deg) scale(1.05); }
+  75% { transform: rotate(8deg) scale(1.07); }
+  82% { transform: rotate(-5deg) scale(1.04); }
   90% { transform: rotate(3deg); }
 }
 
-.bonus-fond { background: #0d1024; animation: bonus-fond 0.25s ease-out both; }
-@keyframes bonus-fond { from { opacity: 0; } }
-
-.bonus-cadre {
-  width: 200px; height: 200px; border-radius: 32px; background: #1b1d1f; overflow: hidden;
-  display: flex; align-items: center; justify-content: center;
-  box-shadow: 0 0 0 4px #ffee8c, 0 0 48px rgba(255, 238, 140, 0.35);
-}
-.bonus-defile { animation: bonus-defile 0.09s ease-out both; }
-@keyframes bonus-defile { from { transform: translateY(-40px); opacity: 0.4; } }
-
-.bonus-objet { position: relative; display: flex; align-items: center; justify-content: center; width: 200px; height: 200px; }
-.bonus-objet > svg { position: relative; animation: bonus-sort 0.6s cubic-bezier(0.34, 1.56, 0.64, 1) both; }
-@keyframes bonus-sort { 0% { transform: scale(0.4); } 60% { transform: scale(1.14); } 100% { transform: none; } }
-.bonus-rayons::before {
-  content: ''; position: absolute; inset: -56px; border-radius: 50%;
-  background: repeating-conic-gradient(rgba(255, 238, 140, 0.3) 0 12deg, rgba(255, 238, 140, 0) 12deg 30deg);
-  -webkit-mask: radial-gradient(circle, #000 30%, transparent 70%);
-  mask: radial-gradient(circle, #000 30%, transparent 70%);
-  animation: bonus-tourne 18s linear infinite;
-}
-@keyframes bonus-tourne { to { transform: rotate(360deg); } }
-
-/* Le coup : le projectile arrive d'en bas, s'écrase à 0,55 s, la neige part, puis le texte */
-.bonus-projectile { animation: bonus-projectile 0.55s cubic-bezier(0.5, 0, 0.9, 0.6) both; }
-@keyframes bonus-projectile {
-  0% { transform: translate(-90px, 360px) scale(1.5) rotate(-120deg); opacity: 1; }
-  96% { transform: none; opacity: 1; }
-  100% { transform: scale(1.2); opacity: 0; }
-}
-.bonus-touche { box-shadow: 0 0 0 4px #f1f4fb; animation: bonus-touche 0.5s ease-out 0.53s both; }
-@keyframes bonus-touche {
-  0% { transform: none; }
-  20% { transform: translate(8px, -12px) rotate(7deg) scale(0.94); }
-  50% { transform: translate(-5px, 4px) rotate(-4deg); }
-  100% { transform: none; }
-}
-.bonus-neige { animation: bonus-neige 0.35s cubic-bezier(0.34, 1.56, 0.64, 1) 0.53s both; }
-@keyframes bonus-neige { 0% { opacity: 0; transform: scale(0.7); } 1% { opacity: 1; } 100% { opacity: 1; transform: none; } }
-.bonus-bouclier { animation: bonus-sort 0.45s cubic-bezier(0.34, 1.56, 0.64, 1) 0.4s both; }
-.bonus-eclat {
-  position: absolute; left: 50%; top: 50%; width: 14px; height: 14px; margin: -7px; border-radius: 50%;
-  background: #f1f4fb; opacity: 0; animation: bonus-eclat 0.7s cubic-bezier(0.22, 1, 0.36, 1) 0.53s;
-}
-@keyframes bonus-eclat {
-  0% { opacity: 1; transform: none; }
-  100% { opacity: 0; transform: translate(var(--x), var(--y)) scale(0.4); }
-}
-.bonus-apres { animation: bonus-apres 0.4s ease-out 0.75s both; }
-@keyframes bonus-apres { from { opacity: 0; transform: translateY(8px); } }
-
 @media (prefers-reduced-motion: reduce) {
-  .bonus-remue, .bonus-fond, .bonus-defile, .bonus-objet > svg, .bonus-rayons::before,
-  .bonus-touche, .bonus-neige, .bonus-bouclier, .bonus-eclat, .bonus-apres { animation: none; }
-  .bonus-projectile { display: none; }
+  .bonus-fond *, .carte-boite *, .bonus-remue { animation: none !important; }
+  .bonus-projectile, .bonus-paquet { display: none; }
+  .colis-ouverte { opacity: 0; transition: opacity 0.2s; }
 }

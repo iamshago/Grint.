@@ -3,8 +3,9 @@ import { supabase } from '@/lib/supabaseClient'
 import { getCurrentLocalWeekBounds } from '@/lib/weekBounds'
 import { resolveAvatarSrc } from '@/lib/avatars'
 import { firstNameOnly } from '@/lib/displayName'
-import { isSummitChallenge, sortRace } from '@/lib/winter'
+import { gagneeLe, isSummitChallenge, seuilWinter, sortRace } from '@/lib/winter'
 import { SERIE_WINTER, type ModeleMedaille } from '@/components/features/winter/Medaille'
+import type { Challenge, ChallengeProgress } from '@/types'
 import { useActiveChallenge } from './useActiveChallenge'
 import { useChallengeProgress } from './useChallengeProgress'
 import { useCurrentUserProfile } from './useCurrentUserProfile'
@@ -24,6 +25,8 @@ export interface WinterSeance {
   missions: { hautBas: boolean; record: boolean }
   /** Médaille à droite de la jauge : celle que la séance débloque, sinon la prochaine. */
   palier: { modele: ModeleMedaille; seuil: number; nouveau: boolean }
+  /** De quoi montrer la boîte bonus sous le bloc. */
+  boite: { challenge: Challenge; progress: ChallengeProgress; moiId: string }
 }
 
 interface CategoryRow {
@@ -88,8 +91,10 @@ export function useWinterSeance(completedAt: string | null): { seance: WinterSea
   const rang = course.findIndex((r) => r.user_id === moi.user_id) + 1
   const rangAvant = avant.findIndex((r) => r.user_id === moi.user_id) + 1
   const derriere = rangAvant > rang ? course[rang] : null
-  const franchi = SERIE_WINTER.find((m) => m.seuil > 0 && ptsAvant < Math.min(m.seuil, summit) && pts >= Math.min(m.seuil, summit))
-  const prochain = SERIE_WINTER.find((m) => Math.min(m.seuil, summit) > pts) ?? SERIE_WINTER[SERIE_WINTER.length - 1]
+  // Une médaille se gagne une fois : repasser un palier après un coup reçu ne la redonne pas
+  const obtenue = (m: ModeleMedaille) => m === 'camp' || gagneeLe(m, summit, moi.montee ?? []) !== null
+  const franchi = SERIE_WINTER.find((m) => seuilWinter(m, summit) === pts && gagneeLe(m, summit, moi.montee ?? []) === moi.lastPointAt)
+  const prochain = SERIE_WINTER.find((m) => !obtenue(m)) ?? 'sommet'
   const palier = franchi ?? prochain
 
   const seance: WinterSeance = {
@@ -109,7 +114,8 @@ export function useWinterSeance(completedAt: string | null): { seance: WinterSea
         }
       : null,
     missions,
-    palier: { modele: palier.modele, seuil: Math.min(palier.seuil, summit), nouveau: !!franchi },
+    palier: { modele: palier, seuil: seuilWinter(palier, summit), nouveau: !!franchi },
+    boite: { challenge, progress, moiId: me.id },
   }
   return { seance, pret }
 }

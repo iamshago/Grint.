@@ -3,6 +3,7 @@ import { useLocation, useNavigate } from 'react-router-dom'
 import SessionCard from '@/components/features/SessionCard'
 import FlammeSemaine from '@/components/features/seance-validee/FlammeSemaine'
 import WinterSeanceBloc from '@/components/features/seance-validee/WinterSeanceBloc'
+import BoiteBonus from '@/components/features/winter/bonus/BoiteBonus'
 import Eclats from '@/components/features/seance-validee/Eclats'
 import { ANNEAU_RECORD } from '@/components/features/seance-validee/b1Traces'
 import '@/components/features/seance-validee/seance-validee.css'
@@ -110,6 +111,9 @@ export default function SeanceValidee() {
         {winter && (
           <div style={{ margin: '16px 16px 0' }}>
             <WinterSeanceBloc s={winter} />
+            <div className="sv-entre" style={{ animationDelay: '2.15s', marginTop: 12 }}>
+              <BoiteBonus {...winter.boite} sombre />
+            </div>
           </div>
         )}
       </div>

@@ -1,4 +1,5 @@
 // Types de domaine — correspondance avec les tables Supabase
+import type { Bonus } from '@/lib/bonus'
 
 export interface Exercise {
   id: string
@@ -169,9 +170,9 @@ export interface Challenge {
   ends_at: string
   sessions_per_week_per_member: number
   is_active: boolean
-  /** Sommet d'un défi individuel en points (Winter : 24). Absent ou null = défi d'équipe. */
+  /** Sommet d'un défi individuel en points (Winter : 48). Absent ou null = défi d'équipe. */
   summit_points?: number | null
-  /** Paliers intermédiaires en points, croissants (Winter : [8, 16]). */
+  /** Paliers intermédiaires en points, croissants (Winter : [8, 16, 24, 32, 40]). */
   milestones?: number[] | null
 }
 
@@ -233,8 +234,12 @@ export interface ChallengeRanking {
   profile?: ProfileSummary
   pts: number
   sessionsPerWeek: number
-  /** Points gagnés depuis lundi 00:00 (heure locale). */
+  /** Points gagnés depuis lundi 00:00 (heure locale), bonus compris. */
   ptsThisWeek?: number
+  /** Séances comptées depuis lundi (2 = la boîte bonus s'ouvre). */
+  seancesSemaine?: number
+  /** Heure où chaque point a été atteint pour la première fois (montee[7] = le 8e) : les médailles en dépendent. */
+  montee?: string[]
   /** Heure de la dernière séance comptée (départage les ex æquo). */
   lastPointAt?: string | null
   /** Heure de l'avant-dernière séance comptée (ta place juste avant ta dernière séance). */
@@ -256,6 +261,8 @@ export interface ChallengeProgress {
   weeksTotal: number
   weeksElapsed: number
   ranking: ChallengeRanking[]
+  /** Bonus lisibles (coups joués + les tiens) ; null = défi sans boîtes bonus. */
+  bonus: Bonus[] | null
 }
 
 // Types UI

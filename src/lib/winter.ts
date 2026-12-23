@@ -32,6 +32,24 @@ export function imageDeJour(src: string): string | null {
 /** Au-delà de ce nombre de participants, la montagne passe en « foule » (C7) : visages des amis en piles. */
 export const SEUIL_FOULE = 10
 
+/** Avant ce lundi, le sommet était à 24 et la mi-pente à 12 : qui l'avait la garde. */
+const FIN_MI_PENTE_12 = '2026-12-27T23:00:00.000Z'
+
+/** Points de chaque médaille Winter : camp à l'inscription, paliers fixes, mi-pente à la moitié, sommet en haut. */
+export function seuilWinter(id: string, summit: number): number {
+  if (id === 'camp') return 0
+  if (id === 'palier8') return 8
+  if (id === 'palier16') return 16
+  if (id === 'mipente') return Math.round(summit / 2)
+  return summit
+}
+
+/** Quand la médaille a été gagnée (heure du point qui l'a donnée), null si pas encore. */
+export function gagneeLe(id: string, summit: number, montee: string[]): string | null {
+  const ancienne = id === 'mipente' && montee[11] && montee[11] < FIN_MI_PENTE_12 ? montee[11] : null
+  return ancienne ?? montee[seuilWinter(id, summit) - 1] ?? null
+}
+
 /** Vrai pour un défi « chacun pour soi » avec sommet (Winter). */
 export function isSummitChallenge(challenge: Challenge | null | undefined): boolean {
   return !!challenge && typeof challenge.summit_points === 'number' && challenge.summit_points > 0

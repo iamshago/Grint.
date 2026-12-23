@@ -21,7 +21,7 @@ import WinterChallengeView from '@/components/features/winter/WinterChallengeVie
 export default function ChallengeDetail() {
   const { id } = useParams<{ id: string }>()
   const navigate = useNavigate()
-  const { challenge, progress, loading } = useChallengeProgress(id)
+  const { challenge, progress, loading, refresh } = useChallengeProgress(id)
   const { leave } = useChallengeParticipation(id)
   const [menuOpen, setMenuOpen] = useState(false)
   const [infoOpen, setInfoOpen] = useState(false)
@@ -99,7 +99,7 @@ export default function ChallengeDetail() {
       />
 
       {winter ? (
-        <WinterChallengeView challenge={challenge} progress={progress} me={me} friendIds={friendIds} missions={missions} />
+        <WinterChallengeView challenge={challenge} progress={progress} me={me} friendIds={friendIds} missions={missions} onChange={refresh} />
       ) : (
         // Body — pas de padding-top (le header est sticky donc déjà au-dessus du flow)
         <div className="relative w-full max-w-[402px] mx-auto pb-[80px]">

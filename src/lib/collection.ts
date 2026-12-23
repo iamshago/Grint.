@@ -12,17 +12,17 @@ export interface DefMedaille {
   id: IdMedaille
   serie: 'winter' | 'regularite'
   nom: string
-  /** Seuil : points du défi (Winter) ou semaines validées (Régularité). */
+  /** Seuil : points du défi (Winter ; le vrai seuil vient de seuilWinter, selon le sommet) ou semaines validées (Régularité). */
   seuil: number
 }
 
 export const MEDAILLES: DefMedaille[] = [
   { id: 'camp', serie: 'winter', nom: 'Camp de base', seuil: 0 },
   { id: 'palier8', serie: 'winter', nom: 'Palier 8', seuil: 8 },
-  { id: 'mipente', serie: 'winter', nom: 'Mi-pente', seuil: 12 },
   { id: 'palier16', serie: 'winter', nom: 'Palier 16', seuil: 16 },
+  { id: 'mipente', serie: 'winter', nom: 'Mi-pente', seuil: 24 },
   { id: 'podium', serie: 'winter', nom: 'Podium', seuil: 3 },
-  { id: 'sommet', serie: 'winter', nom: 'Sommet', seuil: 24 },
+  { id: 'sommet', serie: 'winter', nom: 'Sommet', seuil: 48 },
   { id: 'sem2', serie: 'regularite', nom: '2 semaines', seuil: 2 },
   { id: 'sem4', serie: 'regularite', nom: '4 semaines', seuil: 4 },
   { id: 'sem6', serie: 'regularite', nom: '6 semaines', seuil: 6 },
@@ -93,24 +93,6 @@ export function semainesValidees(seances: SeanceCollection[], now: Date = new Da
     .filter((s) => s.haut !== null && s.bas !== null)
     .map((s) => new Date(Math.max(s.haut, s.bas)))
     .sort((a, b) => a.getTime() - b.getTime())
-}
-
-/**
- * Séances qui comptent pour le défi (1 séance = 1 pt), mêmes règles que useChallengeProgress :
- * depuis max(départ, inscription) jusqu'à min(maintenant, fin), une par jour (heure locale).
- */
-export function seancesDuDefi(seances: SeanceCollection[], depuis: Date, jusqua: Date): Date[] {
-  const vus = new Set<string>()
-  return seances
-    .map((s) => new Date(s.completed_at))
-    .filter((d) => d >= depuis && d <= jusqua)
-    .sort((a, b) => a.getTime() - b.getTime())
-    .filter((d) => {
-      const jour = d.toLocaleDateString('fr-CA')
-      if (vus.has(jour)) return false
-      vus.add(jour)
-      return true
-    })
 }
 
 const cleVue = (userId: string) => `collection-vue:${userId}`

@@ -111,11 +111,5 @@ export default function Medaille({ modele, etat, relief = 'plat', anim = 'aucune
   )
 }
 
-/** Médailles de la série Winter, dans l'ordre de « À gagner », avec le seuil de points de chacune. */
-export const SERIE_WINTER: Array<{ modele: ModeleMedaille; seuil: number }> = [
-  { modele: 'camp', seuil: 0 },
-  { modele: 'palier8', seuil: 8 },
-  { modele: 'mipente', seuil: 12 },
-  { modele: 'palier16', seuil: 16 },
-  { modele: 'sommet', seuil: 24 },
-]
+/** Médailles de la série Winter, dans l'ordre de « À gagner » (seuils : seuilWinter dans lib/winter). */
+export const SERIE_WINTER: ModeleMedaille[] = ['camp', 'palier8', 'palier16', 'mipente', 'sommet']

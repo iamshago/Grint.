@@ -2,9 +2,9 @@ import { useEffect, useMemo, useState } from 'react'
 import { supabase } from '@/lib/supabaseClient'
 import { useActiveChallenge } from '@/hooks/useActiveChallenge'
 import { useChallengeProgress } from '@/hooks/useChallengeProgress'
-import { isSummitChallenge, placeOf, placeParts } from '@/lib/winter'
+import { gagneeLe, isSummitChallenge, placeOf, placeParts, seuilWinter } from '@/lib/winter'
 import {
-  MEDAILLES, lireVues, seancesDuDefi, semainesValidees,
+  MEDAILLES, lireVues, semainesValidees,
   type MedailleCollection, type SeanceCollection,
 } from '@/lib/collection'
 import type { Challenge } from '@/types'
@@ -28,7 +28,7 @@ const pct = (v: number, max: number) => Math.min(100, Math.round((v / Math.max(1
 
 /**
  * Les 12 médailles de la Collection pour un utilisateur.
- * Série Winter = les points du défi actif (camp = inscrit, 8, mi-pente 12, 16, sommet 24 ;
+ * Série Winter = les points du défi actif (camp = inscrit, 8, 16, mi-pente 24, sommet 48 ;
  * podium = top 3 à la fin du défi) ; Régularité = les semaines validées (règle de useStreak).
  * Les dates se déduisent des séances. « Nouveau » = gagnée depuis la dernière visite de la
  * Collection (localStorage), ou depuis lundi si elle n'a jamais été ouverte.
@@ -73,13 +73,6 @@ export function useCollection(userId: string | null | undefined, { nouveau: suiv
     const moi = progress?.ranking.find((r) => r.user_id === userId) ?? null
     const pts = moi?.pts ?? 0
     const place = moi && progress && !progress.notStarted ? placeOf(progress.ranking, userId ?? null) : null
-    const points = moi && defi
-      ? seancesDuDefi(
-          seances,
-          new Date(Math.max(new Date(defi.starts_at).getTime(), new Date(moi.joined_at).getTime())),
-          new Date(Math.min(now.getTime(), new Date(defi.ends_at).getTime())),
-        )
-      : []
 
     return MEDAILLES.map((m) => {
       let gagnee = false
@@ -101,9 +94,10 @@ export function useCollection(userId: string | null | undefined, { nouveau: suiv
         // Comme la planche : la barre du podium suit les points vers le sommet
         barre = pct(pts, summit)
       } else {
-        const seuil = Math.min(m.seuil, summit)
-        gagnee = !!moi && pts >= seuil
-        date = gagnee ? points[seuil - 1] ?? null : null
+        const seuil = seuilWinter(m.id, summit)
+        const le = gagneeLe(m.id, summit, moi?.montee ?? [])
+        gagnee = le !== null
+        date = le ? new Date(le) : null
         progres = `${pts} / ${seuil}`
         barre = pct(pts, seuil)
       }

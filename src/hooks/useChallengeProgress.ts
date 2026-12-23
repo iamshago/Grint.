@@ -1,6 +1,9 @@
 import { useEffect, useState, useCallback } from 'react'
 import { supabase } from '@/lib/supabaseClient'
 import { getCurrentLocalWeekBounds } from '@/lib/weekBounds'
+import { compterCourse } from '@/lib/course'
+import { isSummitChallenge } from '@/lib/winter'
+import type { Bonus } from '@/lib/bonus'
 import { CHALLENGE_SELECT, type Challenge, type ChallengeProgress, type ChallengeRanking, type ProfileSummary } from '@/types'
 
 const ONE_WEEK_MS = 7 * 24 * 60 * 60 * 1000
@@ -25,7 +28,8 @@ interface UseChallengeProgressResult {
  *  - totalCompleted = SUM completed_workouts de tous les participants entre starts_at et min(now, ends_at)
  *  - pts(p) = nb completed_workouts entre max(starts_at, joined_at(p)) et min(now, ends_at)
  *    (rejoindre avant starts_at est possible : rien ne compte avant le départ)
- *  - sessionsPerWeek(p) = pts / max(1, semaines depuis joined_at)
+ *  - Winter (défi à sommet) : les bonus de challenge_bonuses s'ajoutent aux pts (+1 / −1)
+ *  - sessionsPerWeek(p) = séances / max(1, semaines depuis joined_at)
  */
 export function useChallengeProgress(challengeId: string | null | undefined): UseChallengeProgressResult {
   const [challenge, setChallenge] = useState<Challenge | null>(null)
@@ -93,10 +97,10 @@ export function useChallengeProgress(challengeId: string | null | undefined): Us
       // Séances complétées par tous les participants dans la fenêtre du défi
       let totalCompleted = 0
       let weeklyCompleted = 0
-      const ptsByUser: Record<string, number> = {}
-      // Pour la course Winter : points de la semaine et heure du dernier point
+      const seancesByUser: Record<string, number[]> = {}
+      // Pour la course Winter : séances de la semaine et heure du dernier point
       // (à égalité, celui qui y était avant reste devant).
-      const weekPtsByUser: Record<string, number> = {}
+      const seancesSemaine: Record<string, number> = {}
       const lastPointByUser: Record<string, number> = {}
       const prevPointByUser: Record<string, number> = {}
       // Bornes de la semaine collective courante (lundi 00:00 → dimanche 23:59:59 heure locale).
@@ -128,13 +132,13 @@ export function useChallengeProgress(challengeId: string | null | undefined): Us
           const dedupKey = `${row.user_id}|${dayKey}`
           if (seenByUserDay.has(dedupKey)) continue
           seenByUserDay.add(dedupKey)
-          ptsByUser[row.user_id] = (ptsByUser[row.user_id] ?? 0) + 1
+          ;(seancesByUser[row.user_id] ??= []).push(completedAt.getTime())
           totalCompleted += 1
           // Compteur hebdo collectif (groupe) — mêmes contraintes (>= joined_at).
           const ts = completedAt.getTime()
           if (ts >= weekStartMs && ts <= weekEndMs) {
             weeklyCompleted += 1
-            weekPtsByUser[row.user_id] = (weekPtsByUser[row.user_id] ?? 0) + 1
+            seancesSemaine[row.user_id] = (seancesSemaine[row.user_id] ?? 0) + 1
           }
           if (ts > (lastPointByUser[row.user_id] ?? 0)) {
             if (lastPointByUser[row.user_id]) prevPointByUser[row.user_id] = lastPointByUser[row.user_id]
@@ -143,6 +147,17 @@ export function useChallengeProgress(challengeId: string | null | undefined): Us
             prevPointByUser[row.user_id] = ts
           }
         }
+      }
+
+      // Boîtes bonus (Winter). Table absente ou illisible : la course se joue sans.
+      let bonus: Bonus[] | null = null
+      if (isSummitChallenge(challengeRow)) {
+        const { data: bs, error: e5 } = await supabase
+          .from('challenge_bonuses')
+          .select('*')
+          .eq('challenge_id', challengeRow.id)
+          .order('created_at', { ascending: false })
+        if (!e5) bonus = (bs ?? []) as Bonus[]
       }
 
       const weeksTotal = Math.max(1, Math.ceil((endsAt.getTime() - startsAt.getTime()) / ONE_WEEK_MS))
@@ -155,7 +170,12 @@ export function useChallengeProgress(challengeId: string | null | undefined): Us
 
       const ranking: ChallengeRanking[] = participants
         .map((p) => {
-          const pts = ptsByUser[p.user_id] ?? 0
+          const seances = seancesByUser[p.user_id] ?? []
+          const inscrit = new Date(p.joined_at).getTime()
+          const coups = (bonus ?? [])
+            .filter((b) => b.cible_id === p.user_id && b.delta !== 0 && b.joue_at && new Date(b.joue_at).getTime() >= inscrit)
+            .map((b) => ({ t: new Date(b.joue_at as string).getTime(), delta: b.delta }))
+          const { pts, semaine, montee } = compterCourse(seances, coups, weekStartMs)
           // Moyenne depuis le départ réel de la personne : inscrite avant
           // starts_at, sa moyenne part de starts_at (pas de jours « à vide »).
           const fromMs = Math.max(new Date(p.joined_at).getTime(), startsAt.getTime())
@@ -163,14 +183,16 @@ export function useChallengeProgress(challengeId: string | null | undefined): Us
             1,
             (Math.min(now.getTime(), endsAt.getTime()) - fromMs) / ONE_WEEK_MS,
           )
-          const sessionsPerWeek = pts / personalElapsedWeeks
+          const sessionsPerWeek = seances.length / personalElapsedWeeks
           return {
             user_id: p.user_id,
             joined_at: p.joined_at,
             profile: profilesById[p.user_id],
             pts,
             sessionsPerWeek,
-            ptsThisWeek: weekPtsByUser[p.user_id] ?? 0,
+            ptsThisWeek: semaine,
+            seancesSemaine: seancesSemaine[p.user_id] ?? 0,
+            montee,
             lastPointAt: lastPointByUser[p.user_id] ? new Date(lastPointByUser[p.user_id]).toISOString() : null,
             prevPointAt: prevPointByUser[p.user_id] ? new Date(prevPointByUser[p.user_id]).toISOString() : null,
           }
@@ -188,6 +210,7 @@ export function useChallengeProgress(challengeId: string | null | undefined): Us
         weeksTotal,
         weeksElapsed,
         ranking,
+        bonus,
       })
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Erreur inconnue')

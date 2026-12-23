@@ -5,11 +5,14 @@ import type { WeeklyMissions } from '@/hooks/useWeeklyMissions'
 import { resolveAvatarSrc } from '@/lib/avatars'
 import { firstNameOnly } from '@/lib/displayName'
 import { formatLongDate } from '@/lib/formatRelativeTime'
-import { SEUIL_FOULE, daysUntil, mondayRanks, readVisit, saveVisit, sortRace } from '@/lib/winter'
+import { SEUIL_FOULE, daysUntil, gagneeLe, mondayRanks, readVisit, saveVisit, seuilWinter, sortRace } from '@/lib/winter'
 import WinterMountainCard from './WinterMountainCard'
 import WinterMissions from './WinterMissions'
 import WinterRace, { type LigneCourse, type WinterRaceHandle } from './WinterRace'
 import WinterPlaceBar from './WinterPlaceBar'
+import BoiteBonus from './bonus/BoiteBonus'
+import BonusJournal from './bonus/BonusJournal'
+import { personnesDe } from './bonus/personnes'
 import Medaille, { SERIE_WINTER } from './Medaille'
 
 interface WinterChallengeViewProps {
@@ -18,6 +21,8 @@ interface WinterChallengeViewProps {
   me: ProfileSummary | null
   friendIds: Set<string>
   missions: WeeklyMissions
+  /** Recharge la course après un bonus joué. */
+  onChange: () => void
 }
 
 const titre = 'font-serif font-bold text-[24px] leading-[32px] tracking-[-0.025em] text-tx-1'
@@ -66,7 +71,7 @@ function defilerVers(y: number): Promise<void> {
  * La course se joue aussi toute seule si tu descends jusqu'à elle. La visite ne s'enregistre
  * qu'une fois la course jouée.
  */
-export default function WinterChallengeView({ challenge, progress, me, friendIds, missions }: WinterChallengeViewProps) {
+export default function WinterChallengeView({ challenge, progress, me, friendIds, missions, onChange }: WinterChallengeViewProps) {
   const summit = challenge.summit_points ?? 24
   const notStarted = progress.notStarted
   const race = useMemo(() => sortRace(progress.ranking), [progress.ranking])
@@ -226,6 +231,14 @@ export default function WinterChallengeView({ challenge, progress, me, friendIds
         </>
       )}
 
+      {progress.bonus && !notStarted && ((moi && !progress.isExpired) || progress.bonus.some((b) => b.joue_at && b.cible_id)) && (
+        <>
+          <h2 className={`mx-[16px] mt-[28px] mb-[12px] ${titre}`}>Bonus</h2>
+          {moi && <BoiteBonus challenge={challenge} progress={progress} moiId={moi.user_id} onChange={onChange} className="mx-[16px]" />}
+          <BonusJournal bonus={progress.bonus} personnes={personnesDe(progress)} moiId={me?.id ?? null} className="mx-[16px] mt-[8px]" />
+        </>
+      )}
+
       <h2 className={`mx-[16px] mt-[28px] mb-[12px] ${titre}`}>La course</h2>
       <div className="mx-[16px]">
         <WinterRace ref={course} lignes={lignes} summit={summit} jouee={jouee} descend={sens === 'descend'} onVue={onVue} />
@@ -238,10 +251,10 @@ export default function WinterChallengeView({ challenge, progress, me, friendIds
             <Link to="/profile/collection" style={{ fontSize: 14, fontWeight: 600, color: '#1b1d1f', textDecoration: 'underline' }}>Collection</Link>
           </div>
           <div className="mx-[16px] grid grid-cols-5 gap-[8px]">
-            {SERIE_WINTER.map(({ modele, seuil }) => {
-              const seuilPts = Math.min(seuil, summit)
-              const gagnee = mesPts >= seuilPts
-              const nouvelle = gagnee && seuil > 0 && ptsAvant < seuilPts
+            {SERIE_WINTER.map((modele) => {
+              const seuil = seuilWinter(modele, summit)
+              const gagnee = modele === 'camp' || gagneeLe(modele, summit, moi.montee ?? []) !== null
+              const nouvelle = gagnee && mesPts >= seuil && ptsAvant < seuil
               return (
                 <div key={modele} className="flex justify-center" style={{ opacity: gagnee ? 1 : 0.28, transition: 'opacity .4s' }}>
                   <Medaille modele={modele} etat={gagnee ? 'gagnee' : 'verrouillee'} anim={nouvelle ? 'nouveau' : 'aucune'} taille={62} />
